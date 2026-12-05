@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>我们的圣诞小屋 · 2026 Christmas Home</title>
+    <link rel="stylesheet" href="christmas.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <link rel="apple-touch-icon" sizes="180x180" href="readme_img/favicon/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="readme_img/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="readme_img/favicon/favicon-16x16.png">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body data-view="overview" data-mood="warm">
+    <canvas id="scene" aria-label="我们的3D圣诞温馨小屋"></canvas>
+
+    <!-- 加载屏 -->
+    <div class="loader" id="loader">
+        <div class="loader-ornament" aria-hidden="true">
+            <span class="orn-ring"></span>
+            <span class="orn-star">&#10022;</span>
+        </div>
+        <p class="loader-title">正在点亮我们的圣诞小屋&hellip;</p>
+        <p class="loader-sub">MERRY CHRISTMAS 2026 · TONG &amp; YANG</p>
+    </div>
+
+    <!-- 顶部 HUD -->
+    <header class="top-hud">
+        <div class="brand-block">
+            <p class="eyebrow">CHRISTMAS 2026 · BEIJING HOME</p>
+            <h1 class="hand-title">我们的圣诞小屋</h1>
+            <p class="subtitle">晓彤 <span>&amp;</span> 洋 · 鸣人与来宝的冬夜暖居 · 相爱第 <b id="loveDays">0</b> 天</p>
+        </div>
+
+        <div class="top-actions">
+            <button class="pill-btn" id="bgmBtn" type="button" title="开关背景音乐" aria-pressed="false">
+                <span class="btn-dot" aria-hidden="true"></span>
+                <span class="btn-ico" aria-hidden="true">&#9835;</span>
+                <span class="btn-label" id="bgmLabel">音乐</span>
+            </button>
+            <button class="pill-btn" id="ambBtn" type="button" title="开关壁炉与风雪白噪音" aria-pressed="false">
+                <span class="btn-dot" aria-hidden="true"></span>
+                <span class="btn-ico" aria-hidden="true">&#10052;</span>
+                <span class="btn-label" id="ambLabel">炉火雪声</span>
+            </button>
+            <a class="pill-btn back-link" href="index.html" aria-label="回到我们的故事">
+                <span aria-hidden="true">&#8592;</span>
+                <span class="back-full">回到我们的故事</span>
+                <span class="back-short">返回</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- 右侧房间与互动状态卡片 -->
+    <aside class="room-card" id="roomCard" aria-live="polite">
+        <div class="rc-head">
+            <span class="rc-badge" id="rcBadge">HOME</span>
+            <div class="rc-titles">
+                <h2 class="rc-name" id="rcName">冬夜暖居全景</h2>
+                <p class="rc-en" id="rcEn">TWO ROOMS · ONE SNOWY NIGHT</p>
+            </div>
+        </div>
+        <p class="rc-desc" id="rcDesc">窗外是北京冬夜的雪，屋里是圣诞树、跳动的炉火、挂满回忆的墙，和满屋子溜达的鸣人与来宝。</p>
+        <div class="rc-tips" id="rcTips">
+            <span>&#10022; 点圣诞树换灯效</span>
+            <span>&#10022; 点壁炉添柴</span>
+            <span>&#10022; 点照片看回忆</span>
+            <span>&#10022; 点小猫互动</span>
+        </div>
+    </aside>
+
+    <!-- 3D 悬停提示条 -->
+    <div class="hover-tag" id="hoverTag" hidden></div>
+
+    <!-- 3D 点击气泡（猫咪台词 / 互动反馈） -->
+    <div class="bubble" id="bubble" hidden></div>
+
+    <!-- 底部导航与快捷互动 -->
+    <footer class="bottom-hud">
+        <p class="hint" id="hint">拖拽旋转视角 · 滚轮缩放 · 点击屋里的圣诞树、壁炉、礼物盒、台灯、照片和小猫互动</p>
+        <div class="controls-row">
+            <nav class="room-nav" id="roomNav" aria-label="切换房间视角">
+                <span class="nav-glider" id="navGlider" aria-hidden="true"></span>
+                <button type="button" data-view="overview" class="active"><i>全景</i><small>Overview</small></button>
+                <button type="button" data-view="living"><i>客厅</i><small>Living</small></button>
+                <button type="button" data-view="bedroom"><i>卧室</i><small>Bedroom</small></button>
+                <button type="button" data-view="gallery"><i>照片墙</i><small>Memories</small></button>
+            </nav>
+
+            <div class="quick-tools">
+                <button class="tool-btn" id="callCatsBtn" type="button" title="呼唤鸣人和来宝跑过来">
+                    <span aria-hidden="true">&#128062;</span>
+                    <span>呼唤小猫</span>
+                </button>
+                <button class="tool-btn" id="shufflePhotosBtn" type="button" title="更换墙上和床头的回忆照片">
+                    <span aria-hidden="true">&#10023;</span>
+                    <span>换批回忆</span>
+                </button>
+                <button class="tool-btn" id="letterBtn" type="button" title="打开圣诞礼物盒里的信笺">
+                    <span aria-hidden="true">&#9993;</span>
+                    <span>圣诞信笺</span>
+                </button>
+                <button class="tool-btn" id="moodBtn" type="button" title="切换暖夜灯光与睡前微光">
+                    <span aria-hidden="true">&#9790;</span>
+                    <span id="moodLabel">睡前微光</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 照片故事灯箱 -->
+    <div class="modal-backdrop" id="photoModal" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+        <div class="modal-card photo-modal-card">
+            <button class="modal-close" id="pmClose" type="button" aria-label="关闭">&times;</button>
+            <div class="pm-media">
+                <img id="pmImg" alt="我们的回忆照片">
+                <span class="pm-date-pill" id="pmDate"></span>
+            </div>
+            <div class="pm-body">
+                <p class="pm-eyebrow" id="pmMeta">OUR MEMORY · PHOTO WALL</p>
+                <h3 class="pm-title" id="pmTitle">那一天的我们</h3>
+                <p class="pm-desc" id="pmDesc"></p>
+                <div class="pm-nav">
+                    <button class="pm-nav-btn" id="pmPrev" type="button">&#8592; 上一张</button>
+                    <span class="pm-index" id="pmIndex">1 / 12</span>
+                    <button class="pm-nav-btn" id="pmNext" type="button">下一张 &#8594;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 圣诞礼物手写信笺弹窗 -->
+    <div class="modal-backdrop" id="letterModal" hidden role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+        <div class="modal-card letter-modal-card">
+            <button class="modal-close" id="lmClose" type="button" aria-label="关闭">&times;</button>
+            <div class="letter-seal" aria-hidden="true">&#10022;</div>
+            <p class="letter-eyebrow">BEIJING · DECEMBER 25, 2026</p>
+            <h3 class="letter-title" id="lmTitle">致我的晓彤，圣诞快乐</h3>
+            <div class="letter-content">
+                <p>从去年十一月在一起，到今年冬天把上海的小日子一点点搬进北京的新家，我们走过了那么多座城市，也把鸣人和来宝接到了身边。</p>
+                <p>外面的雪落下来的时候，屋里的圣诞树亮着，壁炉暖着，墙上挂着我们这一年拍过的笑脸，两只小猫在脚边跑来跑去——这就是我能想到最安心的圣诞夜。</p>
+                <p>愿这盏灯一直为我们亮着，愿明年的圣诞、后年的圣诞，以及以后的每一个冬天，我都还能牵着你的手，一起看雪、一起回家。</p>
+            </div>
+            <div class="letter-sign">
+                <span class="sign-line">永远爱你的，洋</span>
+                <span class="sign-sub">WITH MINGREN &amp; LAIBAO · DAY <b id="letterDays">0</b></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐藏背景音乐元素 -->
+    <audio id="bgmAudio" src="music/music1.mp3" loop preload="none"></audio>
+
+    <p class="webgl-fallback" id="fallback" hidden>你的浏览器暂时打不开 3D 圣诞小屋，换个支持 WebGL 的浏览器再来推开门吧。</p>
+
+    <script src="timeline-data.js"></script>
+    <script type="module" src="christmas.js"></script>
+</body>
+</html>
