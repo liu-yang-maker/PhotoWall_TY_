@@ -224,22 +224,41 @@ export function createCats(scene, { onBubble, audio } = {}) {
         h.m.visible = true;
     }
 
-    // 房间路径点（拱门中继点为 [0.2, 0.82]，跨房间必经拱门避免穿墙）
-    const ARCHWAY = new THREE.Vector3(0.2, 0.04, 0.82);
+    // 双层三维路径网（支持经由 1F 拱门与楼梯在 1F/2F 六个房间自由漫游）
+    const F2Y = 4.02;
+    const ARCH_1F = new THREE.Vector3(2.8, 0.04, 0.9);
+    const STAIR_BOT = new THREE.Vector3(1.95, 0.04, 1.35);
+    const STAIR_MID = new THREE.Vector3(1.95, 2.05, -0.8);
+    const STAIR_TOP = new THREE.Vector3(1.95, F2Y, -2.85);
+    const LANDING_2F = new THREE.Vector3(1.95, F2Y, 0.9);
+    const ARCH_2F_L = new THREE.Vector3(-2.8, F2Y, 0.9);
+    const ARCH_2F_R = new THREE.Vector3(2.8, F2Y, 0.9);
+
     const SPOTS = {
         living: [
-            new THREE.Vector3(-2.6, 0.04, -1.55), // 壁炉前暖地毯
-            new THREE.Vector3(-4.2, 0.04, 0.25),  // 落地雪景窗边
-            new THREE.Vector3(-1.2, 0.04, 0.72),  // 毛线球旁
-            new THREE.Vector3(-3.3, 0.04, 1.05),  // 圣诞树与沙发之间
-            new THREE.Vector3(-1.8, 0.04, -1.25)  // 照片墙下
+            new THREE.Vector3(-3.6, 0.04, -1.75), // 壁炉前暖地毯
+            new THREE.Vector3(-5.8, 0.04, 0.35),  // 落地雪景窗边
+            new THREE.Vector3(-0.55, 0.04, 0.85), // 毛线球旁
+            new THREE.Vector3(-5.2, 0.04, 2.15)   // 玄关门口欢迎
+        ],
+        catroom: [
+            new THREE.Vector3(4.25, 0.04, 0.45),  // 灰猫窝
+            new THREE.Vector3(5.35, 0.04, 0.25),  // 粉猫窝
+            new THREE.Vector3(6.15, 0.04, 1.15),  // 逗猫棒旁
+            new THREE.Vector3(6.8, 0.04, -1.55)   // 食盆饮水机旁
         ],
         bedroom: [
-            new THREE.Vector3(1.15, 0.04, -1.35), // 灰猫窝
-            new THREE.Vector3(1.92, 0.04, -1.62), // 粉猫窝
-            new THREE.Vector3(1.55, 0.04, 0.95),  // 卧室拱门内侧地毯
-            new THREE.Vector3(2.15, 0.04, 1.85),  // 双人床尾边
-            new THREE.Vector3(2.45, 0.04, -2.05)  // 卧室飘窗前看雪
+            new THREE.Vector3(-6.2, F2Y, 0.75),   // 主卧大床边地毯
+            new THREE.Vector3(-5.5, F2Y, -1.85),  // 主卧飘窗前看雪
+            new THREE.Vector3(-3.7, F2Y, 1.25)    // 主卧拱门边
+        ],
+        study: [
+            new THREE.Vector3(-0.75, F2Y, -1.35), // 双人书桌后
+            new THREE.Vector3(-0.6, F2Y, 1.35)    // 书房阅读角
+        ],
+        gaming: [
+            new THREE.Vector3(4.9, F2Y, 0.65),    // 电竞椅后地毯
+            new THREE.Vector3(6.3, F2Y, 1.1)      // 电竞房右侧
         ]
     };
 
@@ -248,21 +267,21 @@ export function createCats(scene, { onBubble, audio } = {}) {
             id: 'mingren',
             label: '鸣人 · 灰白拿破仑矮脚',
             mesh: mingrenMesh,
-            speed: 0.72,
+            speed: 0.82,
             waddle: 0.12,
-            pos: new THREE.Vector3(-2.7, 0.04, -1.5),
+            pos: new THREE.Vector3(-3.6, 0.04, -1.7),
             rotY: 0.5,
             queue: [],
-            state: 'nap', // walk | idle | nap | pet
+            state: 'nap',
             timer: 3.5,
             walkPh: 0,
             blinkT: 2.1,
             lineIdx: 0,
             lines: [
                 '腿短，但壁炉前最暖和的位置我先占啦 🐾',
-                '窗外下雪了，屋里还有你们的味道，好安心',
-                '来宝别抢我的毛线球……算了让你玩一会儿',
-                '北京新家的圣诞节，罐头能加倍吗？',
+                '二楼的楼梯我也能哒哒哒爬上去哦！',
+                '猫房的太空舱和逗猫棒太好玩啦',
+                '北京新家的两层大别墅，罐头能加倍吗？',
                 '呼噜呼噜～圣诞快乐呀，爸爸妈妈 🎄'
             ]
         },
@@ -270,9 +289,9 @@ export function createCats(scene, { onBubble, audio } = {}) {
             id: 'laibao',
             label: '来宝 · 小白猫',
             mesh: laibaoMesh,
-            speed: 0.95,
+            speed: 1.05,
             waddle: 0.05,
-            pos: new THREE.Vector3(1.9, 0.04, -1.58),
+            pos: new THREE.Vector3(5.3, 0.04, 0.35),
             rotY: -0.9,
             queue: [],
             state: 'idle',
@@ -281,22 +300,48 @@ export function createCats(scene, { onBubble, audio } = {}) {
             blinkT: 3.4,
             lineIdx: 0,
             lines: [
-                '叮铃铃～我戴着圣诞帽从卧室跑过来啦 🔔',
-                '雪和我一样白，但我比雪暖和多了！',
-                '刚才偷看了墙上的照片，你们笑得好甜呀',
+                '叮铃铃～我戴着圣诞帽在猫房等你来玩 🔔',
+                '刚去二楼书房监工了，你们写论文辛苦啦',
+                '电竞房的灯光闪闪的，我也想一起双排！',
                 '喵～再摸摸我的下巴，铃铛会响给你听',
-                '鸣人腿短跑得慢，我先去圣诞树下等你们 🎁'
+                '鸣人腿短爬楼梯慢，我先去主卧占床啦 🎁'
             ]
         }
     ];
 
     function buildPath(from, target) {
-        const fromLiving = from.x < 0.2;
-        const toLiving = target.x < 0.2;
-        if (fromLiving !== toLiving) {
-            return [ARCHWAY.clone(), target.clone()];
+        const pts = [];
+        const from2F = from.y > 2.2;
+        const to2F = target.y > 2.2;
+
+        if (!from2F && !to2F) {
+            if ((from.x < 2.8) !== (target.x < 2.8)) pts.push(ARCH_1F.clone());
+            pts.push(target.clone());
+            return pts;
         }
-        return [target.clone()];
+        if (from2F && to2F) {
+            if (from.x < -2.8 && target.x > -2.8) pts.push(ARCH_2F_L.clone());
+            if (from.x > -2.8 && target.x < -2.8) pts.push(ARCH_2F_L.clone());
+            if (from.x < 2.8 && target.x > 2.8) pts.push(ARCH_2F_R.clone());
+            if (from.x > 2.8 && target.x < 2.8) pts.push(ARCH_2F_R.clone());
+            pts.push(target.clone());
+            return pts;
+        }
+        if (!from2F && to2F) {
+            if (from.x > 2.8) pts.push(ARCH_1F.clone());
+            pts.push(STAIR_BOT.clone(), STAIR_MID.clone(), STAIR_TOP.clone(), LANDING_2F.clone());
+            if (target.x < -2.8) pts.push(ARCH_2F_L.clone());
+            if (target.x > 2.8) pts.push(ARCH_2F_R.clone());
+            pts.push(target.clone());
+            return pts;
+        }
+        // 2F → 1F
+        if (from.x < -2.8) pts.push(ARCH_2F_L.clone());
+        if (from.x > 2.8) pts.push(ARCH_2F_R.clone());
+        pts.push(LANDING_2F.clone(), STAIR_TOP.clone(), STAIR_MID.clone(), STAIR_BOT.clone());
+        if (target.x > 2.8) pts.push(ARCH_1F.clone());
+        pts.push(target.clone());
+        return pts;
     }
 
     function sendCatTo(cat, target, afterState = 'idle', afterTime = 4.5) {
@@ -307,12 +352,13 @@ export function createCats(scene, { onBubble, audio } = {}) {
     }
 
     function pickNextGoal(cat) {
-        const goLiving = Math.random() < 0.58;
-        const pool = goLiving ? SPOTS.living : SPOTS.bedroom;
+        const roomKeys = ['living', 'catroom', 'catroom', 'bedroom', 'study', 'gaming'];
+        const key = roomKeys[Math.floor(Math.random() * roomKeys.length)];
+        const pool = SPOTS[key];
         const target = pool[Math.floor(Math.random() * pool.length)].clone();
-        target.x += (Math.random() - 0.5) * 0.28;
-        target.z += (Math.random() - 0.5) * 0.28;
-        const shouldNap = Math.random() < 0.45;
+        target.x += (Math.random() - 0.5) * 0.24;
+        target.z += (Math.random() - 0.5) * 0.24;
+        const shouldNap = Math.random() < 0.42;
         sendCatTo(cat, target, shouldNap ? 'nap' : 'idle', shouldNap ? 6 + Math.random() * 5 : 3 + Math.random() * 3.5);
     }
 
@@ -340,10 +386,17 @@ export function createCats(scene, { onBubble, audio } = {}) {
         interactives.push(cat.mesh.root);
     }
 
-    // 外部调用：「呼唤小猫」让两只猫跑向当前房间中央
-    function callCats(view = 'overview') {
-        const targetA = view === 'bedroom' ? new THREE.Vector3(1.55, 0.04, 0.95) : new THREE.Vector3(-2.15, 0.04, -0.75);
-        const targetB = view === 'bedroom' ? new THREE.Vector3(2.15, 0.04, 1.35) : new THREE.Vector3(-1.45, 0.04, -0.55);
+    // 外部调用：「呼唤小猫」让两只猫跑向当前房间
+    function callCats(view = 'living') {
+        const map = {
+            porch: [new THREE.Vector3(-5.8, 0.04, 2.35), new THREE.Vector3(-5.2, 0.04, 2.15)],
+            living: [new THREE.Vector3(-2.6, 0.04, -0.85), new THREE.Vector3(-1.8, 0.04, -0.65)],
+            catroom: [new THREE.Vector3(5.6, 0.04, 1.05), new THREE.Vector3(6.4, 0.04, 0.85)],
+            bedroom: [new THREE.Vector3(-5.7, F2Y, 0.55), new THREE.Vector3(-4.9, F2Y, 1.35)],
+            study: [new THREE.Vector3(-0.9, F2Y, 0.45), new THREE.Vector3(-0.1, F2Y, 0.75)],
+            gaming: [new THREE.Vector3(4.9, F2Y, 0.55), new THREE.Vector3(5.8, F2Y, 0.85)]
+        };
+        const [targetA, targetB] = map[view] || map.living;
         sendCatTo(cats[0], targetA, 'pet', 3.4);
         sendCatTo(cats[1], targetB, 'pet', 3.4);
         audio?.playBell?.();
@@ -354,19 +407,17 @@ export function createCats(scene, { onBubble, audio } = {}) {
     function update(dt, elapsed) {
         for (const cat of cats) {
             const m = cat.mesh;
-            // 眨眼
             cat.blinkT -= dt;
             if (cat.blinkT <= 0) cat.blinkT = 3 + Math.random() * 3.2;
             const eyeScaleY = cat.blinkT < 0.14 ? 0.12 : 1.08;
             for (const e of m.eyes) e.scale.y = eyeScaleY;
 
-            // 状态机
             if (cat.state === 'walk' && cat.queue.length > 0) {
                 const goal = cat.queue[0];
                 tmpDiff.subVectors(goal, cat.pos);
-                tmpDiff.y = 0;
                 const dist = tmpDiff.length();
-                if (dist < 0.12) {
+                if (dist < 0.14) {
+                    cat.pos.copy(goal);
                     cat.queue.shift();
                     if (cat.queue.length === 0) {
                         cat.state = cat.afterState || 'idle';
@@ -376,11 +427,13 @@ export function createCats(scene, { onBubble, audio } = {}) {
                     const step = Math.min(dist, cat.speed * dt);
                     tmpDiff.normalize();
                     cat.pos.addScaledVector(tmpDiff, step);
-                    const wantRot = Math.atan2(tmpDiff.x, tmpDiff.z);
-                    let dRot = wantRot - cat.rotY;
-                    while (dRot > Math.PI) dRot -= Math.PI * 2;
-                    while (dRot < -Math.PI) dRot += Math.PI * 2;
-                    cat.rotY += dRot * Math.min(1, dt * 7);
+                    if (Math.hypot(tmpDiff.x, tmpDiff.z) > 0.02) {
+                        const wantRot = Math.atan2(tmpDiff.x, tmpDiff.z);
+                        let dRot = wantRot - cat.rotY;
+                        while (dRot > Math.PI) dRot -= Math.PI * 2;
+                        while (dRot < -Math.PI) dRot += Math.PI * 2;
+                        cat.rotY += dRot * Math.min(1, dt * 7);
+                    }
 
                     cat.walkPh += dt * (cat.id === 'mingren' ? 11.5 : 9.2);
                     const sw = Math.sin(cat.walkPh);

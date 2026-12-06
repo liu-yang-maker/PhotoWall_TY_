@@ -191,6 +191,50 @@ export function createAudioEngine(audioEl) {
         playTone(480, 0.07, 'sine', 0.024, 0.04);
     }
 
+    function playDoor() {
+        playTone(150, 0.28, 'triangle', 0.055, 0);
+        playTone(220, 0.22, 'sine', 0.04, 0.08);
+        playTone(660, 0.35, 'sine', 0.035, 0.16);
+    }
+
+    function playTechSwitch() {
+        playTone(540, 0.09, 'sine', 0.045, 0);
+        playTone(810, 0.12, 'triangle', 0.04, 0.055);
+    }
+
+    function playFootstep(isStair = false) {
+        const base = isStair ? 165 + Math.random() * 25 : 115 + Math.random() * 20;
+        playTone(base, 0.075, 'triangle', isStair ? 0.048 : 0.036, 0);
+        playTone(base * 1.9, 0.04, 'sine', 0.018, 0.015);
+    }
+
+    function playDoorbell() {
+        playTone(880, 0.55, 'sine', 0.065, 0);
+        playTone(659.25, 0.72, 'sine', 0.065, 0.24);
+    }
+
+    function playSip() {
+        playTone(340, 0.12, 'sine', 0.035, 0);
+        playTone(520, 0.18, 'sine', 0.03, 0.08);
+    }
+
+    function playCanOpen() {
+        playTone(1150, 0.06, 'sawtooth', 0.03, 0);
+        playTone(720, 0.1, 'triangle', 0.04, 0.05);
+        playBell();
+    }
+
+    function playPower(on = true) {
+        if (on) {
+            playTone(330, 0.14, 'sine', 0.045, 0);
+            playTone(493.88, 0.16, 'sine', 0.045, 0.08);
+            playTone(659.25, 0.24, 'triangle', 0.045, 0.16);
+        } else {
+            playTone(587.33, 0.14, 'sine', 0.04, 0);
+            playTone(392, 0.22, 'triangle', 0.04, 0.1);
+        }
+    }
+
     return {
         toggleBgm,
         toggleAmbient,
@@ -202,6 +246,13 @@ export function createAudioEngine(audioEl) {
         playCatPurr,
         playFireBoost,
         playSwitch,
-        playPaper
+        playPaper,
+        playDoor,
+        playTechSwitch,
+        playFootstep,
+        playDoorbell,
+        playSip,
+        playCanOpen,
+        playPower
     };
 }

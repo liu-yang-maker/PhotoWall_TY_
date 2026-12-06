@@ -42,6 +42,11 @@
         </div>
 
         <div class="top-actions">
+            <label class="pill-btn brightness-pill" title="手动调节场景亮度">
+                <span class="btn-ico" aria-hidden="true">&#9728;</span>
+                <input id="brightnessSlider" type="range" min="30" max="140" step="2" value="62" aria-label="场景亮度">
+                <span class="bright-val" id="brightnessVal">62%</span>
+            </label>
             <button class="pill-btn" id="bgmBtn" type="button" title="开关背景音乐" aria-pressed="false">
                 <span class="btn-dot" aria-hidden="true"></span>
                 <span class="btn-ico" aria-hidden="true">&#9835;</span>
@@ -78,6 +83,34 @@
         </div>
     </aside>
 
+    <!-- 开场门廊推门引导条 -->
+    <div class="entry-banner" id="entryBanner">
+        <p class="entry-sub">SNOWY NIGHT · BEIJING DUPLEX HOME</p>
+        <p class="entry-tip">欢迎来到我们的双层圣诞小屋 · 推门走进去逛逛，或开启一键 Auto Room Tour</p>
+        <div class="entry-actions">
+            <button class="entry-btn primary" id="autoTourHeroBtn" type="button">&#9654; 开启 Auto Room Tour</button>
+            <button class="entry-btn" id="enterHomeBtn" type="button">自己推门走进去 &#8594;</button>
+            <button class="entry-btn" id="viewOverviewBtn" type="button">全屋全景</button>
+        </div>
+    </div>
+
+    <!-- Auto Room Tour 电影感旁白与进度条 -->
+    <div class="tour-hud" id="tourHud" hidden aria-live="polite">
+        <div class="tour-hud-top">
+            <span class="tour-pill">AUTO ROOM TOUR</span>
+            <span class="tour-step" id="tourStepText">1 / 8</span>
+            <div class="tour-hud-btns">
+                <button class="tour-mini-btn" id="tourSkipBtn" type="button" title="下一站">下一站 &#8594;</button>
+                <button class="tour-mini-btn" id="tourStopBtn" type="button" title="退出导览">退出</button>
+            </div>
+        </div>
+        <p class="tour-caption" id="tourCaption"></p>
+        <div class="tour-bar"><span id="tourBarFill"></span></div>
+    </div>
+
+    <!-- 3D 地面点位悬浮路标层（跟随 3D 坐标，点击直接走过去） -->
+    <div class="pin-layer" id="pinLayer" aria-label="可前往的相邻点位"></div>
+
     <!-- 3D 悬停提示条 -->
     <div class="hover-tag" id="hoverTag" hidden></div>
 
@@ -86,22 +119,31 @@
 
     <!-- 底部导航与快捷互动 -->
     <footer class="bottom-hud">
-        <p class="hint" id="hint">拖拽旋转视角 · 滚轮缩放 · 点击屋里的圣诞树、壁炉、礼物盒、台灯、照片和小猫互动</p>
+        <!-- 当前位置可走去的相邻点位快捷条（保证每个位点都能一键走到相邻点位） -->
+        <div class="nearby-bar" id="nearbyBar" aria-label="附近可走去的点位"></div>
+        <p class="hint" id="hint">点击地面发光圆环或悬浮路标漫步 · 拖拽环顾四周 · 点「Auto Tour」自动游览全屋</p>
         <div class="controls-row">
             <nav class="room-nav" id="roomNav" aria-label="切换房间视角">
                 <span class="nav-glider" id="navGlider" aria-hidden="true"></span>
-                <button type="button" data-view="overview" class="active"><i>全景</i><small>Overview</small></button>
-                <button type="button" data-view="living"><i>客厅</i><small>Living</small></button>
-                <button type="button" data-view="bedroom"><i>卧室</i><small>Bedroom</small></button>
-                <button type="button" data-view="gallery"><i>照片墙</i><small>Memories</small></button>
+                <button type="button" data-view="porch" class="active"><i>门廊</i><small>Entry</small></button>
+                <button type="button" data-view="overview"><i>全景</i><small>Villa</small></button>
+                <button type="button" data-view="living"><i>1F客厅</i><small>Living</small></button>
+                <button type="button" data-view="catroom"><i>1F猫房</i><small>Cats</small></button>
+                <button type="button" data-view="bedroom"><i>2F主卧</i><small>Bed</small></button>
+                <button type="button" data-view="study"><i>2F书房</i><small>Study</small></button>
+                <button type="button" data-view="gaming"><i>2F电竞</i><small>Gaming</small></button>
             </nav>
 
             <div class="quick-tools">
+                <button class="tool-btn tour-btn" id="tourBtn" type="button" title="自动漫游一二楼全部房间">
+                    <span id="tourIco" aria-hidden="true">&#9654;</span>
+                    <span id="tourLabel">Auto Tour</span>
+                </button>
                 <button class="tool-btn" id="callCatsBtn" type="button" title="呼唤鸣人和来宝跑过来">
                     <span aria-hidden="true">&#128062;</span>
                     <span>呼唤小猫</span>
                 </button>
-                <button class="tool-btn" id="shufflePhotosBtn" type="button" title="更换墙上和床头的回忆照片">
+                <button class="tool-btn" id="shufflePhotosBtn" type="button" title="更换客厅、猫房与主卧的回忆照片">
                     <span aria-hidden="true">&#10023;</span>
                     <span>换批回忆</span>
                 </button>
@@ -153,6 +195,26 @@
             <div class="letter-sign">
                 <span class="sign-line">永远爱你的，洋</span>
                 <span class="sign-sub">WITH MINGREN &amp; LAIBAO · DAY <b id="letterDays">0</b></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 书房 2026 年度纪念手账弹窗 -->
+    <div class="modal-backdrop" id="journalModal" hidden role="dialog" aria-modal="true" aria-labelledby="jmTitle">
+        <div class="modal-card letter-modal-card">
+            <button class="modal-close" id="jmClose" type="button" aria-label="关闭">&times;</button>
+            <div class="letter-seal" aria-hidden="true">&#9998;</div>
+            <p class="letter-eyebrow">2F STUDY · OUR 2026 RESEARCH &amp; LIFE JOURNAL</p>
+            <h3 class="letter-title" id="jmTitle">2026 · 我们一起写下的这一年</h3>
+            <div class="letter-content">
+                <p><strong>02.24 · 鸣人赴沪</strong>：办妥手续接来灰白小矮脚，家开始有了毛茸茸的脚步声。</p>
+                <p><strong>05.24 · 来宝报道</strong>：小白猫加入小家庭，鸣人又慌又好奇，两只小猫从此作伴。</p>
+                <p><strong>06 — 09 · 毕业与安家</strong>：走过毕业季，爸妈来北京帮我们安新家，带着两只猫从上海一路落地北京。</p>
+                <p><strong>11.13 — 12.25 · 会议、周年与圣诞</strong>：沈阳 ICDM、北京一周年与生日，再到今晚两层暖灯与满天飘雪。</p>
+            </div>
+            <div class="letter-sign">
+                <span class="sign-line">未完待续，下一年继续并肩</span>
+                <span class="sign-sub">TONG &amp; YANG · STUDY DESK NOTES</span>
             </div>
         </div>
     </div>
