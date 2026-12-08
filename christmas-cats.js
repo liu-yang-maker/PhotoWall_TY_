@@ -20,20 +20,48 @@ function heartGeometry() {
     return g;
 }
 
+function makeFurTexture(baseHex, tipHex) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 256);
+    // 细腻短毛笔触（消除塑料光滑球体质感）
+    for (let i = 0; i < 3200; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        const len = 3 + Math.random() * 7;
+        ctx.strokeStyle = i % 3 === 0 ? tipHex : 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 2, y + len);
+        ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
 function buildCatMesh(cfg) {
     const root = new THREE.Group();
     const body = new THREE.Group();
     root.add(body);
 
-    const std = (c, rough = 0.86) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.02 });
+    const mainFurTex = makeFurTexture(cfg.main, 'rgba(60, 56, 62, 0.14)');
+    const bellyFurTex = makeFurTexture(cfg.belly, 'rgba(205, 195, 185, 0.12)');
+    const std = (c, rough = 0.88, tex = null) => new THREE.MeshStandardMaterial({ color: c, map: tex, roughness: rough, metalness: 0.01 });
     const M = {
-        main: std(cfg.main),
-        belly: std(cfg.belly),
-        paw: std(cfg.paw),
-        inner: std(cfg.inner),
-        nose: std('#f3a3b0', 0.5),
-        iris: std(cfg.iris, 0.25),
-        pupil: std('#1c1412', 0.15)
+        main: std('#ffffff', 0.92, mainFurTex),
+        belly: std('#ffffff', 0.94, bellyFurTex),
+        paw: std('#ffffff', 0.94, bellyFurTex),
+        inner: std(cfg.inner, 0.85),
+        nose: std('#f49aa9', 0.35),
+        iris: new THREE.MeshPhysicalMaterial({ color: cfg.iris, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05 }),
+        pupil: new THREE.MeshPhysicalMaterial({ color: '#140f0d', roughness: 0.06, clearcoat: 1.0 })
     };
 
     const R = cfg.bodyR;
@@ -52,48 +80,53 @@ function buildCatMesh(cfg) {
         return m;
     };
 
-    // 躯干
-    addPart(new THREE.CapsuleGeometry(R, L, 8, 16), M.main, body, { p: [0, by, 0], r: [Math.PI / 2, 0, 0], s: [1.06, 1, 1] });
-    addPart(new THREE.CapsuleGeometry(R * 0.72, L * 0.84, 6, 12), M.belly, body, { p: [0, by - R * 0.36, 0.01], r: [Math.PI / 2, 0, 0] });
-    addPart(new THREE.SphereGeometry(R * 0.88, 14, 10), M.belly, body, { p: [0, by - R * 0.14, L / 2 + R * 0.44], s: [0.92, 0.94, 0.78] });
+    // 圆润有呼吸感的躯干 + 蓬松白胸毛（fluff chest）+ 翘臀圆弧
+    addPart(new THREE.CapsuleGeometry(R, L, 10, 20), M.main, body, { p: [0, by, 0], r: [Math.PI / 2, 0, 0], s: [1.1, 1, 1.02] });
+    addPart(new THREE.SphereGeometry(R * 0.96, 16, 12), M.main, body, { p: [0, by - R * 0.04, -L * 0.42], s: [1.08, 1.02, 0.95] });
+    addPart(new THREE.CapsuleGeometry(R * 0.75, L * 0.82, 8, 14), M.belly, body, { p: [0, by - R * 0.36, 0.01], r: [Math.PI / 2, 0, 0] });
+    // 蓬松毛绒大围脖胸毛
+    addPart(new THREE.SphereGeometry(R * 0.94, 16, 12), M.belly, body, { p: [0, by - R * 0.08, L / 2 + R * 0.42], s: [0.98, 1.02, 0.85] });
     if (cfg.saddle) {
-        addPart(new THREE.SphereGeometry(R * 0.76, 14, 10), std(cfg.saddle), body, { p: [0, by + R * 0.52, -L * 0.1], s: [1.1, 0.48, 1.55] });
+        addPart(new THREE.SphereGeometry(R * 0.78, 14, 10), std(cfg.saddle, 0.92), body, { p: [0, by + R * 0.5, -L * 0.08], s: [1.12, 0.48, 1.52] });
     }
 
-    // 头部
+    // 电影级圆鼓鼓萌猫头（双鼓囊包子嘴 + 蓬松脸颊绒毛 + 粉嫩小鼻尖 + W 型微笑小嘴）
     const head = new THREE.Group();
-    head.position.set(0, by + R * 0.94, L / 2 + R * 0.82);
+    head.position.set(0, by + R * 0.96, L / 2 + R * 0.78);
     body.add(head);
-    addPart(new THREE.SphereGeometry(hr, 22, 16), M.main, head, { s: [1.1, 0.97, 1] });
+    addPart(new THREE.SphereGeometry(hr, 24, 18), M.main, head, { s: [1.14, 0.96, 1.02] });
+    // 蓬松两侧脸颊毛（让猫脸像真猫一样圆润可爱）
     for (const s of [-1, 1]) {
-        addPart(new THREE.SphereGeometry(hr * 0.4, 12, 10), M.belly, head, { p: [s * hr * 0.3, -hr * 0.32, hr * 0.7] });
+        addPart(new THREE.SphereGeometry(hr * 0.48, 14, 10), M.main, head, { p: [s * hr * 0.72, -hr * 0.2, hr * 0.22], s: [0.88, 0.72, 0.78] });
+        addPart(new THREE.SphereGeometry(hr * 0.38, 12, 10), M.belly, head, { p: [s * hr * 0.27, -hr * 0.28, hr * 0.76], s: [1.06, 0.88, 0.85] });
     }
-    addPart(new THREE.SphereGeometry(hr * 0.3, 10, 8), M.belly, head, { p: [0, -hr * 0.5, hr * 0.58] });
+    addPart(new THREE.SphereGeometry(hr * 0.28, 10, 8), M.belly, head, { p: [0, -hr * 0.48, hr * 0.64] });
     if (cfg.blaze) {
-        addPart(new THREE.SphereGeometry(hr * 0.22, 10, 8), M.belly, head, { p: [0, hr * 0.38, hr * 0.88], s: [0.55, 1.48, 0.34] });
+        addPart(new THREE.SphereGeometry(hr * 0.22, 10, 8), M.belly, head, { p: [0, hr * 0.36, hr * 0.9], s: [0.55, 1.45, 0.32] });
     }
-    addPart(new THREE.SphereGeometry(hr * 0.13, 8, 6), M.nose, head, { p: [0, -hr * 0.12, hr * 0.97], s: [1.3, 0.8, 0.8] });
+    // 粉嫩倒三角鼻尖
+    addPart(new THREE.SphereGeometry(hr * 0.125, 10, 8), M.nose, head, { p: [0, -hr * 0.12, hr * 1.02], s: [1.35, 0.78, 0.75] });
 
+    // 水汪汪大眼睛（多层星光高光 + 柔软粉色腮红 + 圆润猫耳带耳簇毛）
     const shineMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-    const blushMat = new THREE.MeshBasicMaterial({ color: '#ff9eb2', transparent: true, opacity: 0.32 });
+    const blushMat = new THREE.MeshBasicMaterial({ color: '#ff9eb2', transparent: true, opacity: 0.34 });
     const eyes = [];
     const ears = [];
     for (const s of [-1, 1]) {
-        const eye = addPart(new THREE.SphereGeometry(hr * 0.24, 14, 10), M.iris, head, { p: [s * hr * 0.42, hr * 0.12, hr * 0.83], s: [1, 1.08, 0.55] });
-        addPart(new THREE.SphereGeometry(hr * 0.15, 10, 8), M.pupil, eye, { p: [0, 0, hr * 0.13], s: [0.8, 1.15, 0.6] });
-        addPart(new THREE.SphereGeometry(hr * 0.06, 6, 5), shineMat, eye, { p: [hr * 0.07, hr * 0.08, hr * 0.2] });
-        addPart(new THREE.SphereGeometry(hr * 0.03, 5, 4), shineMat, eye, { p: [-hr * 0.06, -hr * 0.07, hr * 0.19] });
+        const eye = addPart(new THREE.SphereGeometry(hr * 0.275, 16, 12), M.iris, head, { p: [s * hr * 0.43, hr * 0.12, hr * 0.83], s: [1.04, 1.12, 0.56] });
+        addPart(new THREE.SphereGeometry(hr * 0.175, 12, 10), M.pupil, eye, { p: [0, 0, hr * 0.14], s: [0.82, 1.14, 0.6] });
+        addPart(new THREE.SphereGeometry(hr * 0.072, 6, 5), shineMat, eye, { p: [hr * 0.075, hr * 0.088, hr * 0.21] });
+        addPart(new THREE.SphereGeometry(hr * 0.036, 5, 4), shineMat, eye, { p: [-hr * 0.068, -hr * 0.078, hr * 0.2] });
         eyes.push(eye);
 
-        // 柔和粉色腮红点缀
-        addPart(new THREE.SphereGeometry(hr * 0.15, 8, 6), blushMat, head, { p: [s * hr * 0.62, -hr * 0.16, hr * 0.68], s: [1, 0.55, 0.35] });
+        addPart(new THREE.SphereGeometry(hr * 0.16, 8, 6), blushMat, head, { p: [s * hr * 0.66, -hr * 0.18, hr * 0.66], s: [1, 0.55, 0.35] });
 
-        const ear = addPart(new THREE.ConeGeometry(hr * 0.42, hr * 0.7, 12), M.main, head, {
-            p: [s * hr * 0.58, hr * 0.72, -hr * 0.05],
-            r: [-0.1, 0, -s * 0.42],
-            s: [cfg.earScale, cfg.earScale, cfg.earScale * 0.6]
+        const ear = addPart(new THREE.ConeGeometry(hr * 0.42, hr * 0.66, 14), M.main, head, {
+            p: [s * hr * 0.58, hr * 0.74, -hr * 0.04],
+            r: [-0.08, 0, -s * 0.38],
+            s: [cfg.earScale, cfg.earScale, cfg.earScale * 0.62]
         });
-        addPart(new THREE.ConeGeometry(hr * 0.27, hr * 0.48, 10), M.inner, ear, { p: [0, -hr * 0.05, hr * 0.12] });
+        addPart(new THREE.ConeGeometry(hr * 0.28, hr * 0.46, 12), M.inner, ear, { p: [0, -hr * 0.05, hr * 0.12] });
         ears.push(ear);
     }
 
@@ -224,13 +257,14 @@ export function createCats(scene, { onBubble, audio } = {}) {
         h.m.visible = true;
     }
 
-    // 双层三维路径网（支持经由 1F 拱门与楼梯在 1F/2F 六个房间自由漫游）
+    // 双层三维路径网（完全贴合真实 180° U 型折跑楼梯：右跑上 -> 中间平台折返 -> 左跑直出 2F 走廊！）
     const F2Y = 4.02;
     const ARCH_1F = new THREE.Vector3(2.8, 0.04, 0.9);
-    const STAIR_BOT = new THREE.Vector3(1.95, 0.04, 1.35);
-    const STAIR_MID = new THREE.Vector3(1.95, 2.05, -0.8);
-    const STAIR_TOP = new THREE.Vector3(1.95, F2Y, -2.85);
-    const LANDING_2F = new THREE.Vector3(1.95, F2Y, 0.9);
+    const STAIR_BOT = new THREE.Vector3(2.15, 0.04, 1.35);
+    const STAIR_MID_R = new THREE.Vector3(2.15, 2.04, -2.55);
+    const STAIR_MID_L = new THREE.Vector3(1.12, 2.04, -2.55);
+    const STAIR_TOP = new THREE.Vector3(1.12, F2Y, 1.25);
+    const LANDING_2F = new THREE.Vector3(1.12, F2Y, 1.75);
     const ARCH_2F_L = new THREE.Vector3(-2.8, F2Y, 0.9);
     const ARCH_2F_R = new THREE.Vector3(2.8, F2Y, 0.9);
 
@@ -329,7 +363,7 @@ export function createCats(scene, { onBubble, audio } = {}) {
         }
         if (!from2F && to2F) {
             if (from.x > 2.8) pts.push(ARCH_1F.clone());
-            pts.push(STAIR_BOT.clone(), STAIR_MID.clone(), STAIR_TOP.clone(), LANDING_2F.clone());
+            pts.push(STAIR_BOT.clone(), STAIR_MID_R.clone(), STAIR_MID_L.clone(), STAIR_TOP.clone(), LANDING_2F.clone());
             if (target.x < -2.8) pts.push(ARCH_2F_L.clone());
             if (target.x > 2.8) pts.push(ARCH_2F_R.clone());
             pts.push(target.clone());
@@ -338,7 +372,7 @@ export function createCats(scene, { onBubble, audio } = {}) {
         // 2F → 1F
         if (from.x < -2.8) pts.push(ARCH_2F_L.clone());
         if (from.x > 2.8) pts.push(ARCH_2F_R.clone());
-        pts.push(LANDING_2F.clone(), STAIR_TOP.clone(), STAIR_MID.clone(), STAIR_BOT.clone());
+        pts.push(LANDING_2F.clone(), STAIR_TOP.clone(), STAIR_MID_L.clone(), STAIR_MID_R.clone(), STAIR_BOT.clone());
         if (target.x > 2.8) pts.push(ARCH_1F.clone());
         pts.push(target.clone());
         return pts;
@@ -503,5 +537,11 @@ export function createCats(scene, { onBubble, audio } = {}) {
         }
     }
 
-    return { group, interactives, update, callCats };
+    return {
+        group,
+        interactives,
+        update,
+        callCats,
+        getPositions: () => cats.map((c) => ({ id: c.id, x: c.pos.x, y: c.pos.y, z: c.pos.z }))
+    };
 }

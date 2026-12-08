@@ -65,6 +65,25 @@
         </div>
     </header>
 
+    <!-- 左下/左上侧 2D 建筑设计平面图实时雷达（你在图里是一个发光红点 + 朝向扇形） -->
+    <aside class="minimap-card" id="minimapCard" aria-label="2D 建筑平面导航图">
+        <div class="mm-head">
+            <span class="mm-title">FLOOR PLAN · 平面图</span>
+            <div class="mm-floors">
+                <button type="button" data-floor="1" class="active">1F</button>
+                <button type="button" data-floor="2">2F</button>
+            </div>
+            <button type="button" class="mm-toggle" id="minimapToggle">收起</button>
+        </div>
+        <canvas id="minimapCanvas" width="248" height="150" title="点击平面图上的发光圆点可直接走过去"></canvas>
+        <div class="mm-legend">
+            <span><i class="dot-me"></i>你</span>
+            <span><i class="dot-cat1"></i>鸣人</span>
+            <span><i class="dot-cat2"></i>来宝</span>
+            <span class="mm-tip">点圆点直达</span>
+        </div>
+    </aside>
+
     <!-- 右侧房间与互动状态卡片 -->
     <aside class="room-card" id="roomCard" aria-live="polite">
         <div class="rc-head">

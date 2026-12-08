@@ -19,6 +19,7 @@ import { createProps } from './christmas-props.js';
 import { createCats } from './christmas-cats.js';
 import { createPhotoSystem } from './christmas-photos.js';
 import { createAudioEngine } from './christmas-audio.js';
+import { createFloorPlanMinimap } from './christmas-minimap.js';
 
 const LOVE_START = new Date('2025-11-22');
 const IS_MOBILE = window.matchMedia('(max-width: 760px)').matches || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -216,13 +217,14 @@ camera.position.copy(VIEW_PRESETS.porch.pos);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(VIEW_PRESETS.porch.target);
 controls.enableDamping = true;
-controls.dampingFactor = 0.065;
-controls.maxPolarAngle = Math.PI * 0.49;
+controls.dampingFactor = 0.08;
+controls.rotateSpeed = 0.65;
+controls.maxPolarAngle = Math.PI * 0.54;
 controls.minPolarAngle = 0.18;
-controls.minDistance = 2.6;
+controls.minDistance = 0.35;
 controls.maxDistance = 26.5;
 controls.enablePan = true;
-controls.panSpeed = 0.6;
+controls.panSpeed = 0.55;
 controls.update();
 
 // 后处理（柔和泛光让灯串、炉火与星辰更梦幻）
@@ -440,9 +442,9 @@ const WALK_SPOTS = {
     foyer:     { floor: 1, view: 'living',  ring: [-6.0, 0.09, 2.55], eye: [-6.1, 1.82, 3.05], look: [-3.0, 1.45, -0.4], short: '玄关',     label: '走进玄关 · 换鞋挂大衣',     neighbors: ['living', 'porch', 'photowall'] },
     living:    { floor: 1, view: 'living',  ring: [-2.4, 0.09, 1.05], eye: [-3.15, 1.92, 3.65], look: [-0.95, 1.48, -1.45], short: '1F客厅',   label: '走到 1F 客厅 · 壁炉与圣诞树', neighbors: ['photowall', 'stairbot', 'catroom', 'foyer'] },
     photowall: { floor: 1, view: 'living',  ring: [-0.95, 0.09, -1.35], eye: [-0.95, 1.92, 0.15], look: [-0.95, 2.15, -3.4], short: '照片墙', label: '走近客厅回忆照片墙',         neighbors: ['living', 'stairbot', 'catroom'] },
-    stairbot:  { floor: 1, view: 'living',  ring: [1.95, 0.09, 1.75], eye: [1.95, 1.85, 2.65], look: [1.95, 2.65, -2.0], short: '上二楼',   label: '沿楼梯走上二楼',            neighbors: ['landing2f', 'living', 'catroom'], isStair: true },
+    stairbot:  { floor: 1, view: 'living',  ring: [2.15, 0.09, 1.75], eye: [2.15, 1.82, 2.35], look: [2.15, 2.45, -2.0], short: '上二楼',   label: '沿 U 型楼梯走上二楼',       neighbors: ['landing2f', 'living', 'catroom'], isStair: true },
     catroom:   { floor: 1, view: 'catroom', ring: [5.25, 0.09, 1.45], eye: [4.35, 1.85, 3.15], look: [5.95, 1.38, -1.2], short: '1F猫房',   label: '穿过拱门走进 1F 猫房',       neighbors: ['stairbot', 'living'] },
-    landing2f: { floor: 2, view: 'study',   ring: [1.95, 4.08, 1.25], eye: [1.95, 5.78, 2.25], look: [-0.4, 5.2, -1.5],  short: '2F楼梯口', label: '2F 楼梯走廊（可下楼）',      neighbors: ['study', 'gaming', 'bedroom', 'stairbot'], isStair: true },
+    landing2f: { floor: 2, view: 'study',   ring: [1.12, 4.08, 1.75], eye: [1.12, 5.78, 2.25], look: [-0.6, 5.2, -1.5],  short: '2F楼梯口', label: '2F 楼梯走廊（可下楼）',      neighbors: ['study', 'gaming', 'bedroom', 'stairbot'], isStair: true },
     bedroom:   { floor: 2, view: 'bedroom', ring: [-5.75, 4.08, 1.75], eye: [-6.85, 5.8, 2.75], look: [-4.45, 5.15, -0.6], short: '2F主卧',  label: '走进 2F 温馨暖光主卧',       neighbors: ['study', 'landing2f'] },
     study:     { floor: 2, view: 'study',   ring: [-0.65, 4.08, 1.75], eye: [-0.65, 5.78, 2.85], look: [-0.75, 5.15, -2.0], short: '2F书房', label: '走进 2F 双人科研书房',       neighbors: ['bedroom', 'landing2f', 'gaming'] },
     gaming:    { floor: 2, view: 'gaming',  ring: [5.45, 4.08, 1.65], eye: [4.45, 5.78, 2.85], look: [5.85, 5.18, -2.15], short: '2F电竞房', label: '走进 2F 双人连坐电竞房',     neighbors: ['landing2f', 'study'] }
@@ -646,26 +648,41 @@ function startSegment(seg) {
     };
 }
 
-// 构造真实一阶一阶上下楼梯的步行段落（眼高随 13 级台阶逐阶抬升/下降并轻柔点头）
-function buildStairSegments(goingUp) {
-    const segs = [];
-    const steps = 6; // 6 段柔和连贯踏步，模拟 13 级台阶攀登感
-    for (let i = 1; i <= steps; i++) {
-        const u = goingUp ? i / steps : 1 - i / steps;
-        const y = 1.82 + u * 3.92;
-        const z = 1.45 - u * 4.25;
-        const lookZ = goingUp ? z - 2.4 : z + 2.6;
-        const lookY = goingUp ? y + 0.35 : y - 0.55;
-        segs.push({
-            pos: new THREE.Vector3(1.95, y, z),
-            target: new THREE.Vector3(1.95, lookY, lookZ),
-            dur: 0.36,
-            bobAmp: 0.055,
-            bobFreq: 14,
-            isStair: true
-        });
+// 2D 建筑设计平面图实时雷达（可点击点位直达 + 实时渲染「你」红点与视线扇形 + 两只猫）
+const minimap = createFloorPlanMinimap(document.getElementById('minimapCard'), {
+    spots: WALK_SPOTS,
+    onSelectSpot: (spotKey) => {
+        stopTour();
+        hideEntryBanner();
+        walkToSpot(spotKey);
     }
-    return segs;
+});
+
+// 真实 180° U 型折跑楼梯连续物理轨迹（右跑上 -> 中间休息平台 180° 平滑转身 -> 左跑直出 2F 走廊，完全零跳转零穿模！）
+function buildStairSegments(goingUp) {
+    if (goingUp) {
+        return [
+            // 下半跑：沿右跑 x = 2.15 面向 -Z 缓步上升到中间休息平台
+            { pos: new THREE.Vector3(2.15, 1.82, 1.25), target: new THREE.Vector3(2.15, 2.55, -2.6), dur: 0.48, bobAmp: 0.04, isStair: true },
+            { pos: new THREE.Vector3(2.15, 2.82, -0.55), target: new THREE.Vector3(2.15, 3.45, -2.9), dur: 0.68, bobAmp: 0.05, isStair: true },
+            { pos: new THREE.Vector3(2.15, 3.76, -2.65), target: new THREE.Vector3(1.12, 3.75, -2.75), dur: 0.65, bobAmp: 0.045, isStair: true },
+            // 休息平台自然 180° 转身向左跑
+            { pos: new THREE.Vector3(1.12, 3.82, -2.65), target: new THREE.Vector3(1.12, 4.75, 1.4), dur: 0.65, bobAmp: 0.03, isStair: true },
+            // 上半跑：沿左跑 x = 1.12 面向 +Z 稳步踏上 2F 走廊
+            { pos: new THREE.Vector3(1.12, 4.82, -0.55), target: new THREE.Vector3(1.12, 5.45, 2.2), dur: 0.68, bobAmp: 0.05, isStair: true },
+            { pos: new THREE.Vector3(1.12, 5.76, 1.35), target: new THREE.Vector3(-0.2, 5.35, 0.2), dur: 0.62, bobAmp: 0.04, isStair: true }
+        ];
+    }
+    return [
+        // 从 2F 左跑入口面向 -Z 缓步下楼至休息平台
+        { pos: new THREE.Vector3(1.12, 5.74, 1.25), target: new THREE.Vector3(1.12, 4.5, -2.6), dur: 0.48, bobAmp: 0.04, isStair: true },
+        { pos: new THREE.Vector3(1.12, 4.78, -0.65), target: new THREE.Vector3(1.12, 3.65, -2.85), dur: 0.68, bobAmp: 0.05, isStair: true },
+        { pos: new THREE.Vector3(1.12, 3.8, -2.65), target: new THREE.Vector3(2.15, 3.65, -2.65), dur: 0.65, bobAmp: 0.04, isStair: true },
+        // 休息平台自然转身至右跑面向 +Z 走下 1F 客厅
+        { pos: new THREE.Vector3(2.15, 3.74, -2.65), target: new THREE.Vector3(2.15, 2.35, 1.6), dur: 0.65, bobAmp: 0.03, isStair: true },
+        { pos: new THREE.Vector3(2.15, 2.75, -0.55), target: new THREE.Vector3(2.15, 1.65, 2.2), dur: 0.68, bobAmp: 0.05, isStair: true },
+        { pos: new THREE.Vector3(2.15, 1.82, 1.45), target: new THREE.Vector3(-1.2, 1.55, 0.5), dur: 0.62, bobAmp: 0.04, isStair: true }
+    ];
 }
 
 function walkToSpot(targetKey) {
@@ -674,74 +691,63 @@ function walkToSpot(targetKey) {
     const fromFloor = camera.position.y > 3.5 ? 2 : 1;
     const toFloor = dest.floor;
 
-    // 只要进屋就自动确保大门处于打开状态
     if (targetKey !== 'porch' && !rooms.isDoorOpen()) {
         rooms.setDoorOpen(true);
         audio.playDoor();
     }
 
     const segs = [];
-    // 若当前在门廊外且准备进入室内，先模拟“迈过门槛进入玄关”
     if (currentSpot === 'porch' && targetKey !== 'porch' && camera.position.z > 4.2) {
-        segs.push({
-            pos: new THREE.Vector3(-6.2, 1.82, 4.1),
-            target: new THREE.Vector3(-5.8, 1.65, 1.0),
-            dur: 0.65,
-            bobAmp: 0.045,
-            bobFreq: 10
-        });
-        segs.push({
-            pos: new THREE.Vector3(-6.1, 1.82, 2.95),
-            target: new THREE.Vector3(-3.8, 1.52, -0.5),
-            dur: 0.65,
-            bobAmp: 0.045,
-            bobFreq: 10
-        });
+        segs.push({ pos: new THREE.Vector3(-6.2, 1.82, 4.1), target: new THREE.Vector3(-5.8, 1.65, 1.0), dur: 0.62, bobAmp: 0.042 });
+        segs.push({ pos: new THREE.Vector3(-6.1, 1.82, 2.95), target: new THREE.Vector3(-3.2, 1.5, -0.5), dur: 0.62, bobAmp: 0.042 });
     }
 
-    // 跨楼层步行：先走到楼梯口 -> 逐阶上/下楼梯 -> 到达另一层楼梯口 -> 走入目标房间
+    // 跨楼层步行：先走到楼梯入口 -> 180° 折跑楼梯连续上下 -> 步入目标房间
     if (fromFloor !== toFloor && currentView !== 'overview') {
         if (fromFloor === 1 && toFloor === 2) {
-            // 如果在猫房先穿过 1F 圆拱门
-            if (camera.position.x > 3.0) {
-                segs.push({ pos: new THREE.Vector3(2.8, 1.8, 0.9), target: new THREE.Vector3(1.95, 1.8, 1.3), dur: 0.7, bobAmp: 0.04, bobFreq: 10 });
+            if (camera.position.x > 2.8) {
+                segs.push({ pos: new THREE.Vector3(2.8, 1.82, 0.95), target: new THREE.Vector3(2.15, 1.85, 1.5), dur: 0.68, bobAmp: 0.04 });
             }
-            segs.push({ pos: new THREE.Vector3(1.95, 1.82, 1.85), target: new THREE.Vector3(1.95, 2.7, -2.0), dur: 0.72, bobAmp: 0.045, bobFreq: 10 });
+            segs.push({ pos: new THREE.Vector3(2.15, 1.82, 1.95), target: new THREE.Vector3(2.15, 2.5, -1.8), dur: 0.68, bobAmp: 0.042 });
             segs.push(...buildStairSegments(true));
-            segs.push({ pos: new THREE.Vector3(1.95, 5.75, 1.35), target: new THREE.Vector3(-0.6, 5.25, -1.2), dur: 0.65, bobAmp: 0.04, bobFreq: 10 });
+            if (dest.eye[0] < -2.8) {
+                segs.push({ pos: new THREE.Vector3(-2.8, 5.75, 1.25), target: new THREE.Vector3(dest.look[0], 5.2, dest.look[2]), dur: 0.72, bobAmp: 0.042 });
+            } else if (dest.eye[0] > 2.8) {
+                segs.push({ pos: new THREE.Vector3(2.8, 5.75, 1.25), target: new THREE.Vector3(dest.look[0], 5.2, dest.look[2]), dur: 0.65, bobAmp: 0.042 });
+            }
         } else if (fromFloor === 2 && toFloor === 1) {
-            segs.push({ pos: new THREE.Vector3(1.95, 5.75, -2.65), target: new THREE.Vector3(1.95, 4.4, 1.4), dur: 0.72, bobAmp: 0.045, bobFreq: 10 });
+            if (camera.position.x < -2.8) {
+                segs.push({ pos: new THREE.Vector3(-2.8, 5.75, 1.25), target: new THREE.Vector3(1.12, 5.6, 1.5), dur: 0.68, bobAmp: 0.042 });
+            } else if (camera.position.x > 2.8) {
+                segs.push({ pos: new THREE.Vector3(2.8, 5.75, 1.25), target: new THREE.Vector3(1.12, 5.6, 1.5), dur: 0.65, bobAmp: 0.042 });
+            }
+            segs.push({ pos: new THREE.Vector3(1.12, 5.75, 1.65), target: new THREE.Vector3(1.12, 4.6, -2.0), dur: 0.65, bobAmp: 0.042 });
             segs.push(...buildStairSegments(false));
-            segs.push({ pos: new THREE.Vector3(1.95, 1.82, 1.85), target: new THREE.Vector3(-1.5, 1.55, 0.2), dur: 0.6, bobAmp: 0.04, bobFreq: 10 });
+            if (dest.eye[0] > 2.8) {
+                segs.push({ pos: new THREE.Vector3(2.8, 1.82, 0.95), target: new THREE.Vector3(dest.look[0], 1.45, dest.look[2]), dur: 0.68, bobAmp: 0.042 });
+            }
         }
     }
 
     // 同层穿过圆拱门中继点避免穿墙
     if (fromFloor === 1 && toFloor === 1 && ((camera.position.x > 2.8) !== (dest.eye[0] > 2.8)) && currentView !== 'overview') {
-        segs.push({
-            pos: new THREE.Vector3(2.8, 1.8, 0.95),
-            target: new THREE.Vector3(dest.look[0], 1.5, dest.look[2]),
-            dur: 0.68,
-            bobAmp: 0.045,
-            bobFreq: 10
-        });
+        segs.push({ pos: new THREE.Vector3(2.8, 1.82, 0.95), target: new THREE.Vector3(dest.look[0], 1.5, dest.look[2]), dur: 0.68, bobAmp: 0.042 });
     }
     if (fromFloor === 2 && toFloor === 2 && currentView !== 'overview') {
         if ((camera.position.x < -2.8) !== (dest.eye[0] < -2.8)) {
-            segs.push({ pos: new THREE.Vector3(-2.8, 5.72, 1.05), target: new THREE.Vector3(dest.look[0], 5.2, dest.look[2]), dur: 0.65, bobAmp: 0.045, bobFreq: 10 });
+            segs.push({ pos: new THREE.Vector3(-2.8, 5.75, 1.15), target: new THREE.Vector3(dest.look[0], 5.2, dest.look[2]), dur: 0.65, bobAmp: 0.042 });
         }
         if ((camera.position.x > 2.8) !== (dest.eye[0] > 2.8)) {
-            segs.push({ pos: new THREE.Vector3(2.8, 5.72, 1.05), target: new THREE.Vector3(dest.look[0], 5.2, dest.look[2]), dur: 0.65, bobAmp: 0.045, bobFreq: 10 });
+            segs.push({ pos: new THREE.Vector3(2.8, 5.75, 1.15), target: new THREE.Vector3(dest.look[0], 5.2, dest.look[2]), dur: 0.65, bobAmp: 0.042 });
         }
     }
 
-    // 最终步入目标点位
+    // 最终平稳落定到目标机位
     segs.push({
         pos: new THREE.Vector3(...dest.eye),
         target: new THREE.Vector3(...dest.look),
         dur: currentView === 'overview' ? 1.05 : 0.78,
-        bobAmp: currentView === 'overview' ? 0 : 0.042,
-        bobFreq: 10
+        bobAmp: currentView === 'overview' ? 0 : 0.04
     });
 
     currentSpot = targetKey;
@@ -1056,6 +1062,17 @@ function animate() {
     controls.update();
     composer.render();
     updateWalkPins();
+
+    // 更新 2D 建筑设计平面图上的实时坐标点、视线扇形与两只猫
+    const _camDir = new THREE.Vector3();
+    camera.getWorldDirection(_camDir);
+    minimap.update({
+        camPos: camera.position,
+        camDir: _camDir,
+        currentSpot,
+        catsPos: cats.getPositions(),
+        isOverview: currentView === 'overview'
+    });
 
     // 气泡计时与投影跟随
     if (bubbleTimer > 0) {

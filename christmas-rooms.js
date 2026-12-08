@@ -15,11 +15,12 @@ function makeWoodFloorTextures() {
     bumpCanvas.height = 512;
     const bctx = bumpCanvas.getContext('2d');
 
-    ctx.fillStyle = '#734c30';
+    ctx.fillStyle = '#6c472c';
     ctx.fillRect(0, 0, 512, 512);
-    bctx.fillStyle = '#808080';
+    bctx.fillStyle = '#707070';
     bctx.fillRect(0, 0, 512, 512);
 
+    // 真实法式人字拼 / 交错实木地板纹理（高细节凹凸）
     const rows = 16;
     const cols = 4;
     const rw = 512 / cols;
@@ -30,21 +31,21 @@ function makeWoodFloorTextures() {
         for (let col = -1; col <= cols; col++) {
             const x = col * rw + offset;
             const y = r * rh;
-            const hash = Math.sin(r * 12.9898 + col * 78.233) * 43758.5453;
+            const hash = Math.sin(r * 19.9898 + col * 78.233) * 43758.5453;
             const rnd = hash - Math.floor(hash);
-            const shade = Math.floor((rnd - 0.5) * 28);
+            const shade = Math.floor((rnd - 0.5) * 32);
 
-            ctx.fillStyle = `rgb(${124 + shade}, ${84 + Math.floor(shade * 0.72)}, ${53 + Math.floor(shade * 0.5)})`;
+            ctx.fillStyle = `rgb(${118 + shade}, ${78 + Math.floor(shade * 0.7)}, ${48 + Math.floor(shade * 0.5)})`;
             ctx.fillRect(x + 1.5, y + 1.5, rw - 3, rh - 3);
 
-            bctx.fillStyle = '#242424';
+            bctx.fillStyle = '#1c1c1c';
             bctx.fillRect(x, y, rw, 2);
             bctx.fillRect(x, y, 2, rh);
-            bctx.fillStyle = `rgb(${135 + Math.floor(shade * 0.5)}, ${135 + Math.floor(shade * 0.5)}, ${135 + Math.floor(shade * 0.5)})`;
+            bctx.fillStyle = `rgb(${142 + Math.floor(shade * 0.45)}, ${142 + Math.floor(shade * 0.45)}, ${142 + Math.floor(shade * 0.45)})`;
             bctx.fillRect(x + 2, y + 2, rw - 3, rh - 3);
 
-            ctx.strokeStyle = 'rgba(55, 30, 14, 0.16)';
-            bctx.strokeStyle = 'rgba(95, 95, 95, 0.25)';
+            ctx.strokeStyle = 'rgba(48, 25, 11, 0.18)';
+            bctx.strokeStyle = 'rgba(92, 92, 92, 0.28)';
             ctx.lineWidth = 1;
             bctx.lineWidth = 1;
             for (let g = 0; g < 4; g++) {
@@ -64,38 +65,41 @@ function makeWoodFloorTextures() {
 
     const map = new THREE.CanvasTexture(colorCanvas);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(4.2, 2.6);
+    map.repeat.set(7.2, 3.4);
     map.colorSpace = THREE.SRGBColorSpace;
 
     const bumpMap = new THREE.CanvasTexture(bumpCanvas);
     bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-    bumpMap.repeat.set(4.2, 2.6);
+    bumpMap.repeat.set(7.2, 3.4);
 
     return { map, bumpMap };
 }
 
-function makeWallpaperTexture(baseHex, stripeHex) {
+function makePlasterTexture(baseHex, grainRgba) {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext('2d');
     ctx.fillStyle = baseHex;
     ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = stripeHex;
-    for (let x = 0; x < 256; x += 32) {
-        ctx.fillRect(x, 0, 14, 256);
-    }
-    for (let i = 0; i < 1200; i++) {
+
+    // 真实微水泥/艺术漆肌理（避免塑料平板感）
+    for (let i = 0; i < 2400; i++) {
         const px = Math.random() * 256;
         const py = Math.random() * 256;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(90,65,45,0.03)';
-        ctx.fillRect(px, py, 2, 2);
+        const r = 1 + Math.random() * 4;
+        ctx.fillStyle = i % 2 === 0 ? grainRgba : 'rgba(255,255,255,0.025)';
+        ctx.fillRect(px, py, r, r);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(4, 2);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
+}
+
+function makeWallpaperTexture(baseHex, stripeHex) {
+    return makePlasterTexture(baseHex, stripeHex);
 }
 
 function makeCurtainPanel(width, height, colorHex) {
@@ -416,22 +420,49 @@ export function createRoomsAndSnow(scene, { isMobile = false, reducedMotion = fa
         return m;
     };
 
-    // ---------- 1. 建筑基座、1F 地板与 2F 楼板 ----------
-    addBox(W + 0.5, 0.42, D + 0.5, 0, -0.21, 0, outerShellMat, false);
-    addBox(W + 0.54, 0.04, D + 0.54, 0, -0.02, 0, brassMat, false);
+    // ---------- 1. 建筑基座、1F 地板与 2F 楼板（为真实 U 型折跑楼梯留出精准楼梯井） ----------
+    addBox(W + 0.6, 0.46, D + 0.6, 0, -0.23, 0, outerShellMat, false);
+    addBox(W + 0.64, 0.04, D + 0.64, 0, -0.02, 0, brassMat, false);
 
     // 1F 木地板
     addBox(W, 0.06, D, 0, 0.01, 0, floorMat, false);
 
-    // 2F 楼板（y = 3.85..3.98，在 x ∈ [1.1, 2.75], z ∈ [-3.2, -0.3] 为楼梯留出挑空口）
-    addBox(9.5, 0.16, D, -3.65, 3.91, 0, floorMat, true);         // 2F 左+中左楼板 (x ∈ [-8.4, 1.1])
-    addBox(5.65, 0.16, D, 5.575, 3.91, 0, floorMat, true);        // 2F 右侧楼板 (x ∈ [2.75, 8.4])
-    addBox(1.65, 0.16, 3.9, 1.925, 3.91, 1.65, floorMat, true);   // 2F 楼梯口前方走廊 (x ∈ [1.1, 2.75], z ∈ [-0.3, 3.6])
-    // 2F 楼板前缘木质封边
-    addBox(W + 0.16, 0.18, 0.12, 0, 3.91, D / 2 + 0.02, darkWoodMat, false);
+    // 2F 楼板（y = 3.85..3.98，楼梯井挑空口位于 x ∈ [0.55, 2.75], z ∈ [-3.48, 1.05]）
+    addBox(8.95, 0.16, D, -3.925, 3.91, 0, floorMat, true);       // 2F 左侧+书房主体 (x ∈ [-8.4, 0.55])
+    addBox(5.65, 0.16, D, 5.575, 3.91, 0, floorMat, true);        // 2F 右侧电竞房 (x ∈ [2.75, 8.4])
+    addBox(2.2, 0.16, 2.55, 1.65, 3.91, 2.325, floorMat, true);   // 2F 楼梯出口前方宽敞走廊 (x ∈ [0.55, 2.75], z ∈ [1.05, 3.6])
+    // 2F 楼板前缘实木厚封边 + 隐形暖光洗墙灯槽
+    addBox(W + 0.18, 0.2, 0.14, 0, 3.91, D / 2 + 0.03, darkWoodMat, false);
 
-    // 2F 楼梯口防摔护栏（围在 z = -0.3 与 x = 1.1 处）
-    const addRailing = (x1, z1, x2, z2, yBase) => {
+    // 真实建筑结构：1F & 2F 裸露胡桃木天花横梁 + 嵌入式暖光筒灯
+    const beamXs = [-7.2, -4.6, -2.0, 0.4, 3.1, 5.7, 8.1];
+    const downlightMat = new THREE.MeshBasicMaterial({ color: '#ffdf9e' });
+    for (const bx of beamXs) {
+        // 1F 天花横梁（贴 2F 楼板底面，避开楼梯井）
+        if (bx < 0.5 || bx > 2.8) {
+            addBox(0.18, 0.16, D - 0.3, bx, 3.75, 0, darkWoodMat, false);
+        }
+        // 2F 顶层结构横梁
+        addBox(0.18, 0.18, D - 0.3, bx, TOP_Y - 0.1, 0, darkWoodMat, false);
+        // 嵌入式暖光筒灯点缀
+        for (const bz of [-1.4, 1.5]) {
+            if (bx >= 0.5 && bx <= 2.8 && bz < 1.2) continue;
+            const dl1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), downlightMat);
+            dl1.position.set(bx, 3.82, bz);
+            root.add(dl1);
+        }
+    }
+
+    // 2F 楼梯井现代极简玻璃 + 实木护栏（严密围住左侧与右侧井口，前方出口 z = 1.05 完全畅通！）
+    const glassRailMat = new THREE.MeshPhysicalMaterial({
+        color: '#dcecff',
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.08,
+        metalness: 0.1,
+        depthWrite: false
+    });
+    const addGlassRailing = (x1, z1, x2, z2, yBase) => {
         const len = Math.hypot(x2 - x1, z2 - z1);
         const midX = (x1 + x2) / 2;
         const midZ = (z1 + z2) / 2;
@@ -439,19 +470,20 @@ export function createRoomsAndSnow(scene, { isMobile = false, reducedMotion = fa
         const rg = new THREE.Group();
         rg.position.set(midX, yBase, midZ);
         rg.rotation.y = ang;
-        const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, len), warmWoodMat);
-        topBar.position.y = 0.86;
-        rg.add(topBar);
-        const posts = Math.max(2, Math.round(len / 0.35));
-        for (let i = 0; i <= posts; i++) {
-            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.86, 6), trimMat);
-            p.position.set(0, 0.43, -len / 2 + (i / posts) * len);
-            rg.add(p);
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.055, len), warmWoodMat);
+        topBar.position.y = 0.92;
+        const glassPanel = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.84, Math.max(0.1, len - 0.06)), glassRailMat);
+        glassPanel.position.y = 0.46;
+        rg.add(topBar, glassPanel);
+        for (const s of [-0.5, 0.5]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.94, 0.05), darkWoodMat);
+            post.position.set(0, 0.47, s * len);
+            rg.add(post);
         }
         root.add(rg);
     };
-    addRailing(1.1, -0.3, 2.75, -0.3, F2Y);
-    addRailing(1.1, -3.4, 1.1, -0.3, F2Y);
+    addGlassRailing(0.55, -3.45, 0.55, 1.05, F2Y);   // 楼梯井左侧护栏（书房边）
+    addGlassRailing(1.62, 1.05, 2.75, 1.05, F2Y);    // 右半段井口护栏（左半段 x ∈ [0.55, 1.62] 为楼梯出口畅通无阻！）
 
     // 带边缘流苏的各房间地毯
     function addRugWithFringes(w, d, x, y, z, tex, fringeColor) {
@@ -651,48 +683,75 @@ export function createRoomsAndSnow(scene, { isMobile = false, reducedMotion = fa
     buildArchPartition(-2.8, F2Y, H2, bedroomWallMat, 0.9, true);
     buildArchPartition(2.8, F2Y, H2, studyWallMat, 0.9, false);
 
-    // ---------- 5. 1F → 2F 实木楼梯（带暖光踏步灯与圣诞扶手缠绕灯串） ----------
+    // ---------- 5. 真实建筑级 180° U 型折跑实木楼梯（带宽敞休息平台、胡桃木扶手与踏步暖灯） ----------
+    // 下半跑：右跑 x = 2.15, z: 0.95 → -2.25, y: 0.04 → 2.02（8 级）
+    // 中间休息平台：x ∈ [0.65, 2.68], z ∈ [-3.42, -2.25], y = 2.02（带雪景小窗/挂画空间）
+    // 上半跑：左跑 x = 1.12, z: -2.25 → 0.95, y: 2.02 → 3.98（8 级），直出 2F 走廊 z = 1.05，物理零穿模！
     const stairGroup = new THREE.Group();
     root.add(stairGroup);
-    const steps = 13;
-    const stairX = 1.95;
-    const stairW = 1.38;
-    const startZ = 1.05;
-    const endZ = -2.65;
-    const stepLedMat = new THREE.MeshBasicMaterial({ color: '#ffda92' });
+    const stepLedMat = new THREE.MeshBasicMaterial({ color: '#ffd98a' });
+    const runW = 0.96;
 
-    for (let i = 0; i < steps; i++) {
-        const u = (i + 0.5) / steps;
-        const sy = 0.14 + u * (F2Y - 0.12);
-        const sz = startZ + u * (endZ - startZ);
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(stairW, 0.075, 0.34), warmWoodMat);
-        tread.position.set(stairX, sy, sz);
+    // 下半跑（8 级踏步，沿 -Z 向上）
+    const stepsDown = 8;
+    for (let i = 0; i < stepsDown; i++) {
+        const u = (i + 0.5) / stepsDown;
+        const sy = 0.08 + u * 1.94;
+        const sz = 0.95 - u * 3.1;
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(runW, 0.07, 0.4), warmWoodMat);
+        tread.position.set(2.15, sy, sz);
         tread.castShadow = true;
         tread.receiveShadow = true;
-        const led = new THREE.Mesh(new THREE.BoxGeometry(stairW - 0.12, 0.014, 0.02), stepLedMat);
-        led.position.set(stairX, sy - 0.04, sz + 0.16);
-        stairGroup.add(tread, led);
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(runW - 0.02, 0.22, 0.04), trimMat);
+        riser.position.set(2.15, sy - 0.12, sz + 0.17);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(runW - 0.14, 0.014, 0.02), stepLedMat);
+        led.position.set(2.15, sy - 0.04, sz + 0.195);
+        stairGroup.add(tread, riser, led);
     }
-    // 两侧斜梁扶手 + 圣诞松枝缠绕
-    for (const sx of [stairX - stairW / 2 - 0.03, stairX + stairW / 2 + 0.03]) {
-        const railCurve = new THREE.LineCurve3(
-            new THREE.Vector3(sx, 0.95, startZ + 0.1),
-            new THREE.Vector3(sx, F2Y + 0.85, endZ - 0.05)
-        );
-        const handrail = new THREE.Mesh(new THREE.TubeGeometry(railCurve, 12, 0.035, 8, false), darkWoodMat);
-        stairGroup.add(handrail);
-        for (let k = 0; k <= 5; k++) {
-            const p = railCurve.getPoint(k / 5);
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.85, 6), trimMat);
+
+    // 中间宽敞实木休息平台（y = 2.02）
+    const midLanding = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.14, 1.18), warmWoodMat);
+    midLanding.position.set(1.65, 1.96, -2.85);
+    midLanding.castShadow = true;
+    midLanding.receiveShadow = true;
+    stairGroup.add(midLanding);
+
+    // 上半跑（8 级踏步，180° 折返沿 +Z 向上，直抵 2F 楼板 y = 3.98）
+    const stepsUp = 8;
+    for (let i = 0; i < stepsUp; i++) {
+        const u = (i + 0.5) / stepsUp;
+        const sy = 2.04 + u * 1.92;
+        const sz = -2.2 + u * 3.15;
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(runW, 0.07, 0.4), warmWoodMat);
+        tread.position.set(1.12, sy, sz);
+        tread.castShadow = true;
+        tread.receiveShadow = true;
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(runW - 0.02, 0.22, 0.04), trimMat);
+        riser.position.set(1.12, sy - 0.12, sz - 0.17);
+        const led = new THREE.Mesh(new THREE.BoxGeometry(runW - 0.14, 0.014, 0.02), stepLedMat);
+        led.position.set(1.12, sy - 0.04, sz - 0.195);
+        stairGroup.add(tread, riser, led);
+    }
+
+    // 两侧胡桃木斜扶手与圣诞微光灯珠
+    const addFlightHandrail = (xPos, y1, z1, y2, z2) => {
+        const railCurve = new THREE.LineCurve3(new THREE.Vector3(xPos, y1 + 0.88, z1), new THREE.Vector3(xPos, y2 + 0.88, z2));
+        stairGroup.add(new THREE.Mesh(new THREE.TubeGeometry(railCurve, 12, 0.032, 8, false), darkWoodMat));
+        for (let k = 0; k <= 4; k++) {
+            const p = railCurve.getPoint(k / 4);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.86, 6), trimMat);
             post.position.set(p.x, p.y - 0.43, p.z);
             stairGroup.add(post);
-            if (k > 0 && k < 5) {
-                const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 5), stepLedMat);
-                bulb.position.set(p.x, p.y + 0.03, p.z);
-                stairGroup.add(bulb);
+            if (k > 0 && k < 4) {
+                const b = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 5), stepLedMat);
+                b.position.set(p.x, p.y + 0.035, p.z);
+                stairGroup.add(b);
             }
         }
-    }
+    };
+    addFlightHandrail(1.64, 0.08, 0.95, 2.02, -2.2);
+    addFlightHandrail(1.64, 2.02, -2.2, 3.98, 0.95);
+    addFlightHandrail(0.62, 2.02, -2.2, 3.98, 0.95);
 
     // ---------- 6. 雪夜入户门廊 + 可动画推开的圣诞双开门（位于左前角 x = -6.2, z = 3.6） ----------
     const porchGroup = new THREE.Group();
